@@ -591,9 +591,11 @@
         startAngle = endAngle;
       });
 
-      // Rótulos por fatia
+      ctx.shadowColor = 'transparent';
+
+      // Rótulos por fatia (SOMENTE quando usar múltiplas fatias)
       const showLabels = document.getElementById('pieShowLabels')?.checked;
-      if (showLabels && normSlices.length){
+      if (showLabels && useMulti && normSlices.length){
         const mode = document.getElementById('pieLabelMode')?.value || 'percent';
         const decimals = parseInt(document.getElementById('pieLabelDecimals')?.value || '1');
         const labelColor = document.getElementById('pieLabelColor')?.value || '#ffffff';
@@ -646,18 +648,16 @@
         });
       }
 
-      ctx.shadowColor = 'transparent';
-
-      // Texto central apenas quando não estiver usando múltiplas fatias
-      if (options.showPercentage && !document.getElementById('useMultiSlices')?.checked){
+      // Texto central GRANDE apenas quando NÃO estiver usando múltiplas fatias
+      if (options.showPercentage && !useMulti){
         const displayText = formatPercentageText(percentage, options.mainText);
         if (displayText){
           ctx.fillStyle = '#ffffff';
-          ctx.font = `${options.boldText ? 'bold' : ''} ${48 * scale}px 'Segoe UI', Arial, sans-serif`;
+          ctx.font = `${options.boldText ? 'bold' : ''} ${60 * scale}px 'Segoe UI', Arial, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.strokeStyle = '#2e7d32';
-          ctx.lineWidth = 3 * scale;
+          ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+          ctx.lineWidth = 4 * scale;
           ctx.strokeText(displayText, centerX, centerY);
           ctx.fillText(displayText, centerX, centerY);
         }
