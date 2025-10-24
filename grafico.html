@@ -41,8 +41,10 @@
         linear-gradient(-45deg,transparent 75%,#e0e0e0 75%);
       background-size:20px 20px;
       background-position:0 0,0 10px,10px -10px,-10px 0px;
+      position:relative;
     }
-    #chartCanvas{ display:block; background:transparent; max-width:100%; height:auto; }
+    #chartCanvas{ display:block; background:transparent; max-width:100%; height:auto; cursor:default; }
+    #chartCanvas.dragging-title{ cursor:move; }
 
     .controls{
       display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
@@ -77,6 +79,8 @@
     .btn-update:hover{ transform:translateY(-2px); box-shadow:0 10px 20px rgba(102,126,234,.4); }
     .btn-download{ background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%); color:#fff; }
     .btn-download:hover{ transform:translateY(-2px); box-shadow:0 10px 20px rgba(245,87,108,.4); }
+    .btn-reset{ background:#607D8B; color:#fff; }
+    .btn-reset:hover{ transform:translateY(-2px); box-shadow:0 10px 20px rgba(96,125,139,.4); }
 
     .info{ background:#e3f2fd; padding:15px; border-radius:8px; margin-top:20px; font-size:14px; color:#1565c0; text-align:center; }
     .advanced-options{ margin-top:20px; padding:20px; background:#f8f9fa; border-radius:10px; }
@@ -93,12 +97,28 @@
     .quick-value-btn:hover{ border-color:#667eea; background:#667eea; color:#fff; }
     .quick-value-btn.negative{ color:#f44336; }
     .quick-value-btn.negative:hover{ background:#f44336; border-color:#f44336; color:#fff; }
+
+    .drag-hint{ background:#fff3cd; padding:12px; border-radius:8px; margin-top:10px; font-size:13px; color:#856404; text-align:center; border:1px solid #ffeaa7; }
+    
+    .section-divider{ 
+      margin:30px 0; 
+      border-top:3px solid #e0e0e0; 
+      padding-top:20px;
+    }
+    .section-title{
+      font-size:18px;
+      font-weight:700;
+      color:#667eea;
+      margin-bottom:15px;
+      text-transform:uppercase;
+      letter-spacing:1px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>📊 Gerador de Gráficos</h1>
-    <p class="subtitle">Crie gráficos personalizados com fundo transparente para suas apresentações.</p>
+    <p class="subtitle">Crie gráficos personalizados com fundo transparente para suas apresentações</p>
 
     <div class="chart-type-selector">
       <div class="chart-type-btn active" onclick="selectChartType('gauge')"><span class="icon">🌙</span>Meia Lua</div>
@@ -130,77 +150,137 @@
         <label>📝 Texto Principal</label>
         <input type="text" id="mainText" placeholder="Ex: 85% ou deixe vazio para automático">
       </div>
+    </div>
 
-      <!-- Título opcional -->
-      <div class="control-group">
-        <label>📝 Título (opcional)</label>
-        <input type="text" id="titleText" placeholder="Ex: Eficiência Geral">
-      </div>
+    <!-- Seção: Estilo do Texto Principal -->
+    <div class="section-divider">
+      <div class="section-title">✏️ Estilo do Texto Principal</div>
+      <div class="controls">
+        <div class="control-group">
+          <label>🔤 Fonte do Texto</label>
+          <select id="mainTextFont">
+            <option value="'Segoe UI', Arial, sans-serif" selected>Segoe UI / Arial</option>
+            <option value="Verdana, Geneva, sans-serif">Verdana</option>
+            <option value="'Trebuchet MS', Helvetica, sans-serif">Trebuchet MS</option>
+            <option value="'Roboto', Arial, sans-serif">Roboto (fallback)</option>
+            <option value="'Georgia', 'Times New Roman', serif">Serif (Georgia)</option>
+            <option value="'Courier New', monospace">Monospace (Courier New)</option>
+            <option value="Impact, Charcoal, sans-serif">Impact</option>
+          </select>
+        </div>
 
-      <!-- Controles do título -->
-      <div class="control-group">
-        <label>🔤 Fonte do Título</label>
-        <select id="titleFont">
-          <option value="'Segoe UI', Arial, sans-serif" selected>Segoe UI / Arial</option>
-          <option value="Verdana, Geneva, sans-serif">Verdana</option>
-          <option value="'Trebuchet MS', Helvetica, sans-serif">Trebuchet MS</option>
-          <option value="'Roboto', Arial, sans-serif">Roboto (fallback)</option>
-          <option value="'Georgia', 'Times New Roman', serif">Serif (Georgia)</option>
-          <option value="'Courier New', monospace">Monospace (Courier New)</option>
-        </select>
-      </div>
-      <div class="control-group">
-        <label>🎨 Cor do Título</label>
-        <input type="color" id="titleColor" value="#333333">
-        <div class="color-presets">
-          <div class="color-preset" style="background:#333" onclick="setTitleColor('#333333')"></div>
-          <div class="color-preset" style="background:#4CAF50" onclick="setTitleColor('#4CAF50')"></div>
-          <div class="color-preset" style="background:#2196F3" onclick="setTitleColor('#2196F3')"></div>
-          <div class="color-preset" style="background:#FF5722" onclick="setTitleColor('#FF5722')"></div>
-          <div class="color-preset" style="background:#9C27B0" onclick="setTitleColor('#9C27B0')"></div>
-          <div class="color-preset" style="background:#607D8B" onclick="setTitleColor('#607D8B')"></div>
+        <div class="control-group">
+          <label>📏 Tamanho da Fonte (px)</label>
+          <input type="number" id="mainTextSize" min="20" max="120" step="2" value="60">
+        </div>
+
+        <div class="control-group">
+          <label>🎨 Cor do Texto</label>
+          <input type="color" id="mainTextColor" value="">
+          <div class="percentage-hint">💡 Deixe vazio para usar a cor do gráfico automaticamente</div>
+          <div class="color-presets">
+            <div class="color-preset" style="background:#4CAF50" onclick="setMainTextColor('#4CAF50')"></div>
+            <div class="color-preset" style="background:#2196F3" onclick="setMainTextColor('#2196F3')"></div>
+            <div class="color-preset" style="background:#FF9800" onclick="setMainTextColor('#FF9800')"></div>
+            <div class="color-preset" style="background:#fff" onclick="setMainTextColor('#FFFFFF')"></div>
+            <div class="color-preset" style="background:#333" onclick="setMainTextColor('#333333')"></div>
+            <div class="color-preset" style="background:#F44336" onclick="setMainTextColor('#F44336')"></div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>🖊️ Contorno do Texto</label>
+          <input type="color" id="mainTextStroke" value="#000000">
+          <div class="percentage-hint">💡 Adiciona contorno para melhor contraste</div>
+        </div>
+
+        <div class="control-group">
+          <label>📐 Espessura do Contorno (px)</label>
+          <input type="number" id="mainTextStrokeWidth" min="0" max="10" step="0.5" value="0">
+          <div class="percentage-hint">💡 Use 0 para desativar o contorno</div>
         </div>
       </div>
     </div>
 
-    <div class="controls">
-      <div class="control-group">
-        <label>🎨 Cor Principal (Positivo)</label>
-        <input type="color" id="primaryColor" value="#4CAF50">
-        <div class="color-presets">
-          <div class="color-preset" style="background:#4CAF50" onclick="setColor('#4CAF50')"></div>
-          <div class="color-preset" style="background:#2196F3" onclick="setColor('#2196F3')"></div>
-          <div class="color-preset" style="background:#FF9800" onclick="setColor('#FF9800')"></div>
-          <div class="color-preset" style="background:#9C27B0" onclick="setColor('#9C27B0')"></div>
-          <div class="color-preset" style="background:#00BCD4" onclick="setColor('#00BCD4')"></div>
-          <div class="color-preset" style="background:#607D8B" onclick="setColor('#607D8B')"></div>
+    <!-- Seção: Título -->
+    <div class="section-divider">
+      <div class="section-title">📌 Título (Opcional)</div>
+      <div class="controls">
+        <div class="control-group">
+          <label>📝 Texto do Título</label>
+          <input type="text" id="titleText" placeholder="Ex: Eficiência Geral">
+          <div class="drag-hint">🖱️ Clique e arraste o título no gráfico para reposicionar</div>
         </div>
-      </div>
 
-      <div class="control-group">
-        <label>🎨 Cor Negativa (para valores negativos)</label>
-        <input type="color" id="negativeColor" value="#F44336">
-        <div class="color-presets">
-          <div class="color-preset" style="background:#F44336" onclick="setNegativeColor('#F44336')"></div>
-          <div class="color-preset" style="background:#E91E63" onclick="setNegativeColor('#E91E63')"></div>
-          <div class="color-preset" style="background:#FF5722" onclick="setNegativeColor('#FF5722')"></div>
-          <div class="color-preset" style="background:#D32F2F" onclick="setNegativeColor('#D32F2F')"></div>
-          <div class="color-preset" style="background:#C62828" onclick="setNegativeColor('#C62828')"></div>
-          <div class="color-preset" style="background:#B71C1C" onclick="setNegativeColor('#B71C1C')"></div>
+        <div class="control-group">
+          <label>🔤 Fonte do Título</label>
+          <select id="titleFont">
+            <option value="'Segoe UI', Arial, sans-serif" selected>Segoe UI / Arial</option>
+            <option value="Verdana, Geneva, sans-serif">Verdana</option>
+            <option value="'Trebuchet MS', Helvetica, sans-serif">Trebuchet MS</option>
+            <option value="'Roboto', Arial, sans-serif">Roboto (fallback)</option>
+            <option value="'Georgia', 'Times New Roman', serif">Serif (Georgia)</option>
+            <option value="'Courier New', monospace">Monospace (Courier New)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>🎨 Cor do Título</label>
+          <input type="color" id="titleColor" value="#333333">
+          <div class="color-presets">
+            <div class="color-preset" style="background:#333" onclick="setTitleColor('#333333')"></div>
+            <div class="color-preset" style="background:#4CAF50" onclick="setTitleColor('#4CAF50')"></div>
+            <div class="color-preset" style="background:#2196F3" onclick="setTitleColor('#2196F3')"></div>
+            <div class="color-preset" style="background:#FF5722" onclick="setTitleColor('#FF5722')"></div>
+            <div class="color-preset" style="background:#9C27B0" onclick="setTitleColor('#9C27B0')"></div>
+            <div class="color-preset" style="background:#607D8B" onclick="setTitleColor('#607D8B')"></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="control-group">
-      <label>🎨 Cor de Fundo</label>
-      <input type="color" id="backgroundColor" value="#e0e0e0">
-      <div class="color-presets">
-        <div class="color-preset" style="background:#e0e0e0" onclick="setBackgroundColor('#e0e0e0')"></div>
-        <div class="color-preset" style="background:#f5f5f5" onclick="setBackgroundColor('#f5f5f5')"></div>
-        <div class="color-preset" style="background:#eeeeee" onclick="setBackgroundColor('#eeeeee')"></div>
-        <div class="color-preset" style="background:#d0d0d0" onclick="setBackgroundColor('#d0d0d0')"></div>
-        <div class="color-preset" style="background:#c0c0c0" onclick="setBackgroundColor('#c0c0c0')"></div>
-        <div class="color-preset" style="background:#b0b0b0" onclick="setBackgroundColor('#b0b0b0')"></div>
+    <!-- Seção: Cores do Gráfico -->
+    <div class="section-divider">
+      <div class="section-title">🎨 Cores do Gráfico</div>
+      <div class="controls">
+        <div class="control-group">
+          <label>🎨 Cor Principal (Positivo)</label>
+          <input type="color" id="primaryColor" value="#4CAF50">
+          <div class="color-presets">
+            <div class="color-preset" style="background:#4CAF50" onclick="setColor('#4CAF50')"></div>
+            <div class="color-preset" style="background:#2196F3" onclick="setColor('#2196F3')"></div>
+            <div class="color-preset" style="background:#FF9800" onclick="setColor('#FF9800')"></div>
+            <div class="color-preset" style="background:#9C27B0" onclick="setColor('#9C27B0')"></div>
+            <div class="color-preset" style="background:#00BCD4" onclick="setColor('#00BCD4')"></div>
+            <div class="color-preset" style="background:#607D8B" onclick="setColor('#607D8B')"></div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>🎨 Cor Negativa (para valores negativos)</label>
+          <input type="color" id="negativeColor" value="#F44336">
+          <div class="color-presets">
+            <div class="color-preset" style="background:#F44336" onclick="setNegativeColor('#F44336')"></div>
+            <div class="color-preset" style="background:#E91E63" onclick="setNegativeColor('#E91E63')"></div>
+            <div class="color-preset" style="background:#FF5722" onclick="setNegativeColor('#FF5722')"></div>
+            <div class="color-preset" style="background:#D32F2F" onclick="setNegativeColor('#D32F2F')"></div>
+            <div class="color-preset" style="background:#C62828" onclick="setNegativeColor('#C62828')"></div>
+            <div class="color-preset" style="background:#B71C1C" onclick="setNegativeColor('#B71C1C')"></div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>🎨 Cor de Fundo</label>
+          <input type="color" id="backgroundColor" value="#e0e0e0">
+          <div class="color-presets">
+            <div class="color-preset" style="background:#e0e0e0" onclick="setBackgroundColor('#e0e0e0')"></div>
+            <div class="color-preset" style="background:#f5f5f5" onclick="setBackgroundColor('#f5f5f5')"></div>
+            <div class="color-preset" style="background:#eeeeee" onclick="setBackgroundColor('#eeeeee')"></div>
+            <div class="color-preset" style="background:#d0d0d0" onclick="setBackgroundColor('#d0d0d0')"></div>
+            <div class="color-preset" style="background:#c0c0c0" onclick="setBackgroundColor('#c0c0c0')"></div>
+            <div class="color-preset" style="background:#b0b0b0" onclick="setBackgroundColor('#b0b0b0')"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -287,15 +367,16 @@
       </div>
     </div>
 
-    <div class="button-group">
+    <div class="button-group" style="grid-template-columns:1fr 1fr 1fr;">
       <button class="btn-update" onclick="updateChart()">🔄 Atualizar Preview</button>
+      <button class="btn-reset" onclick="resetTitlePosition()">↺ Resetar Posição do Título</button>
       <button class="btn-download" onclick="downloadPNG()">💾 Baixar PNG</button>
     </div>
 
     <div class="info">
       ✨ Imagem salva com fundo transparente, perfeita para PowerPoint, Google Slides e Keynote!<br>
-      📉 Valores negativos mostram o sinal "-" automaticamente.<br>
-      👨‍💻 DEV: João Antonio Diniz FIlho.
+      📉 Valores negativos mostram o sinal "-" automaticamente<br>
+      👨‍💻 DEV: João Antonio Diniz Filho
     </div>
   </div>
 
@@ -303,10 +384,13 @@
     let currentSize = 600;
     let currentChartType = 'gauge';
 
-    // Estado para fatias da pizza
     let pieSlices = [
       { percent: 25, color: '#4CAF50', label: '' }
     ];
+
+    let titlePosition = { x: 0.5, y: null };
+    let isDraggingTitle = false;
+    let titleBounds = null;
 
     function selectChartType(type){
       currentChartType = type;
@@ -325,7 +409,13 @@
     function setNegativeColor(color){ document.getElementById('negativeColor').value = color; updateChart(); }
     function setBackgroundColor(color){ document.getElementById('backgroundColor').value = color; updateChart(); }
     function setTitleColor(color){ document.getElementById('titleColor').value = color; updateChart(); }
+    function setMainTextColor(color){ document.getElementById('mainTextColor').value = color; updateChart(); }
     function setPercentage(value){ document.getElementById('percentage').value = value; updateChart(); }
+
+    function resetTitlePosition(){
+      titlePosition = { x: 0.5, y: null };
+      updateChart();
+    }
 
     function togglePizzaControls(show){
       document.getElementById('pizzaControls').style.display = show ? '' : 'none';
@@ -382,7 +472,6 @@
       });
     }
     function addSlice(){
-      // paleta simples
       const defaults = ['#2196F3','#FF9800','#9C27B0','#00BCD4','#607D8B','#8BC34A','#795548','#F06292','#26A69A','#7E57C2'];
       const color = defaults[pieSlices.length % defaults.length];
       pieSlices.push({ percent: 10, color, label: '' });
@@ -424,24 +513,68 @@
       }
     }
 
-    // Desenha título e retorna deslocamento vertical
-    function drawTitle(ctx, width, options, scale){
+    function drawTitle(ctx, width, height, options, scale){
       const title = options.titleText?.trim();
-      if (!title) return 0;
-      const topPadding = 20 * scale;
-      ctx.fillStyle = options.titleColor || '#333';
+      if (!title) return null;
+
       const titleFontSize = 22 * scale;
       const weight = options.boldText ? '600' : '500';
       ctx.font = `${weight} ${titleFontSize}px ${options.titleFont || "'Segoe UI', Arial, sans-serif"}`;
+      
+      const metrics = ctx.measureText(title);
+      const textWidth = metrics.width;
+      const textHeight = titleFontSize;
+
+      let tx, ty;
+      if (titlePosition.y === null){
+        const topPadding = 20 * scale;
+        tx = width * titlePosition.x;
+        ty = topPadding;
+      } else {
+        tx = width * titlePosition.x;
+        ty = height * titlePosition.y;
+      }
+
+      ctx.fillStyle = options.titleColor || '#333';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText(title, width/2, topPadding);
-      return topPadding + titleFontSize + (12 * scale);
+      ctx.fillText(title, tx, ty);
+
+      return {
+        x: tx - textWidth / 2,
+        y: ty,
+        width: textWidth,
+        height: textHeight
+      };
+    }
+
+    function drawMainText(ctx, text, x, y, defaultColor, options, scale){
+      if (!text) return;
+
+      const fontSize = (parseInt(options.mainTextSize) || 60) * scale;
+      const font = options.mainTextFont || "'Segoe UI', Arial, sans-serif";
+      const weight = options.boldText ? 'bold' : '';
+      
+      ctx.font = `${weight} ${fontSize}px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const textColor = options.mainTextColor || defaultColor;
+      
+      const strokeWidth = parseFloat(options.mainTextStrokeWidth) || 0;
+      if (strokeWidth > 0){
+        ctx.strokeStyle = options.mainTextStroke || '#000000';
+        ctx.lineWidth = strokeWidth * scale;
+        ctx.strokeText(text, x, y);
+      }
+
+      ctx.fillStyle = textColor;
+      ctx.fillText(text, x, y);
     }
 
     function drawGaugeChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
-      drawTitle(ctx, width, options, scale);
+      titleBounds = drawTitle(ctx, width, height, options, scale);
 
       const centerX = width / 2;
       const centerY = height - (40 * scale);
@@ -456,7 +589,6 @@
         ctx.shadowBlur = 15 * scale;
         ctx.shadowOffsetY = 5 * scale;
       }
-      // Fundo (semicirc)
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, Math.PI, 2 * Math.PI);
       ctx.lineWidth = lineWidth;
@@ -464,7 +596,6 @@
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      // Progresso
       const angle = Math.PI + (Math.PI * Math.min(100, Math.max(0, Math.abs(absPercentage))) / 100);
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, Math.PI, angle);
@@ -477,22 +608,20 @@
 
       if (options.showPercentage){
         const mainText = formatPercentageText(percentage, options.mainText);
-        ctx.fillStyle = color;
-        ctx.font = `${options.boldText ? 'bold' : ''} ${60 * scale}px 'Segoe UI', Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(mainText, centerX, centerY - (10 * scale));
+        drawMainText(ctx, mainText, centerX, centerY - (10 * scale), color, options, scale);
       }
     }
 
     function drawBarChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
-      const titleOffset = drawTitle(ctx, width, options, scale);
-
+      
+      // Calcular posição fixa do gráfico de barra
+      const fixedChartCenterY = height * 0.5;
+      
       const barWidth = 300 * scale;
       const barHeight = 40 * scale;
       const x = (width - barWidth) / 2;
-      const y = (height - titleOffset) / 2 - barHeight / 2 + titleOffset;
+      const y = fixedChartCenterY - barHeight / 2;
       const borderRadius = 20 * scale;
       const isNegative = percentage < 0;
       const absPercentage = Math.min(100, Math.max(0, Math.abs(percentage)));
@@ -504,12 +633,10 @@
         ctx.shadowOffsetY = 5 * scale;
       }
 
-      // Fundo
       ctx.fillStyle = bgColor;
       roundRect(ctx, x, y, barWidth, barHeight, borderRadius);
       ctx.fill();
 
-      // Progresso
       const progressWidth = (barWidth * absPercentage) / 100;
       ctx.fillStyle = color;
       if (isNegative){
@@ -523,20 +650,22 @@
 
       if (options.showPercentage){
         const mainText = formatPercentageText(percentage, options.mainText);
-        ctx.fillStyle = absPercentage > 50 ? 'white' : color;
-        ctx.font = `${options.boldText ? 'bold' : ''} ${32 * scale}px 'Segoe UI', Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(mainText, width/2, y + barHeight/2);
+        const defaultColor = absPercentage > 50 ? 'white' : color;
+        drawMainText(ctx, mainText, width/2, y + barHeight/2, defaultColor, options, scale);
       }
+      
+      // Desenhar título por último (sobre o gráfico)
+      titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function drawPieChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
-      const titleOffset = drawTitle(ctx, width, options, scale);
-
+      
+      // Calcular posição fixa do gráfico de pizza
+      const fixedChartCenterY = height * 0.5;
+      
       const centerX = width / 2;
-      const centerY = (height - titleOffset) / 2 + titleOffset;
+      const centerY = fixedChartCenterY;
       const radius = 120 * scale;
 
       if (options.showShadow){
@@ -545,7 +674,6 @@
         ctx.shadowOffsetY = 5 * scale;
       }
 
-      // Disco base
       const baseColor = (document.getElementById('pieBaseColor')?.value) || '#FFFFFF';
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
@@ -554,7 +682,6 @@
       ctx.fillStyle = baseColor;
       ctx.fill();
 
-      // Fatias
       const useMulti = document.getElementById('useMultiSlices')?.checked;
 
       let slices = [];
@@ -578,7 +705,6 @@
         normSlices = slices.map(s => ({ ...s, percent: (s.percent / total) * 100 }));
       }
 
-      // Desenho das fatias
       let startAngle = -Math.PI / 2;
       normSlices.forEach(s => {
         const sweep = (2 * Math.PI) * (s.percent / 100);
@@ -594,7 +720,6 @@
 
       ctx.shadowColor = 'transparent';
 
-      // Rótulos por fatia (SOMENTE quando usar múltiplas fatias)
       const showLabels = document.getElementById('pieShowLabels')?.checked;
       if (showLabels && useMulti && normSlices.length){
         const mode = document.getElementById('pieLabelMode')?.value || 'percent';
@@ -608,21 +733,17 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // recomputar ângulos para posicionar textos
         let ang0 = -Math.PI/2;
         normSlices.forEach(s => {
           const sweep = (2 * Math.PI) * (s.percent / 100);
           const angMid = ang0 + sweep / 2;
 
-          // conteúdo do rótulo
           const text = buildSliceLabel(s, s.percent, { mode, decimals });
 
-          // posição
           const rText = outside ? (radius + 18 * scale) : (radius * 0.62);
           const tx = centerX + Math.cos(angMid) * rText;
           const ty = centerY + Math.sin(angMid) * rText;
 
-          // linha-guia se fora
           if (outside){
             ctx.strokeStyle = s.color;
             ctx.lineWidth = 2 * scale;
@@ -635,7 +756,6 @@
             ctx.stroke();
           }
 
-          // halo para contraste quando estiver sobre a fatia
           if (!outside){
             ctx.strokeStyle = 'rgba(0,0,0,0.35)';
             ctx.lineWidth = 3 * scale;
@@ -649,28 +769,25 @@
         });
       }
 
-      // Texto central GRANDE apenas quando NÃO estiver usando múltiplas fatias
       if (options.showPercentage && !useMulti){
         const displayText = formatPercentageText(percentage, options.mainText);
         if (displayText){
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `${options.boldText ? 'bold' : ''} ${60 * scale}px 'Segoe UI', Arial, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-          ctx.lineWidth = 4 * scale;
-          ctx.strokeText(displayText, centerX, centerY);
-          ctx.fillText(displayText, centerX, centerY);
+          drawMainText(ctx, displayText, centerX, centerY, '#ffffff', options, scale);
         }
       }
+      
+      // Desenhar título por último (sobre o gráfico)
+      titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function drawDonutChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
-      const titleOffset = drawTitle(ctx, width, options, scale);
-
+      
+      // Calcular posição fixa do gráfico de rosca
+      const fixedChartCenterY = height * 0.5;
+      
       const centerX = width / 2;
-      const centerY = (height - titleOffset) / 2 + titleOffset;
+      const centerY = fixedChartCenterY;
       const outerRadius = 120 * scale;
       const innerRadius = 75 * scale;
       const isNegative = percentage < 0;
@@ -683,13 +800,11 @@
         ctx.shadowOffsetY = 5 * scale;
       }
 
-      // Fundo externo
       ctx.beginPath();
       ctx.arc(centerX, centerY, outerRadius, 0, 2 * Math.PI);
       ctx.fillStyle = bgColor;
       ctx.fill();
 
-      // Progresso
       ctx.beginPath();
       ctx.arc(centerX, centerY, outerRadius, -Math.PI/2, -Math.PI/2 + (2*Math.PI*absPercentage/100));
       ctx.arc(centerX, centerY, innerRadius, -Math.PI/2 + (2*Math.PI*absPercentage/100), -Math.PI/2, true);
@@ -697,7 +812,6 @@
       ctx.fillStyle = color;
       ctx.fill();
 
-      // Furo interno
       ctx.beginPath();
       ctx.arc(centerX, centerY, innerRadius, 0, 2 * Math.PI);
       ctx.fillStyle = 'rgba(0,0,0,0)';
@@ -707,20 +821,21 @@
 
       if (options.showPercentage){
         const mainText = formatPercentageText(percentage, options.mainText);
-        ctx.fillStyle = color;
-        ctx.font = `${options.boldText ? 'bold' : ''} ${48 * scale}px 'Segoe UI', Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(mainText, centerX, centerY);
+        drawMainText(ctx, mainText, centerX, centerY, color, options, scale);
       }
+      
+      // Desenhar título por último (sobre o gráfico)
+      titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function drawCircleChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
-      const titleOffset = drawTitle(ctx, width, options, scale);
-
+      
+      // Calcular posição fixa do gráfico de círculo
+      const fixedChartCenterY = height * 0.5;
+      
       const centerX = width / 2;
-      const centerY = (height - titleOffset) / 2 + titleOffset;
+      const centerY = fixedChartCenterY;
       const radius = 120 * scale;
       const lineWidth = 20 * scale;
       const isNegative = percentage < 0;
@@ -733,14 +848,12 @@
         ctx.shadowOffsetY = 5 * scale;
       }
 
-      // Fundo
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
       ctx.lineWidth = lineWidth;
       ctx.strokeStyle = bgColor;
       ctx.stroke();
 
-      // Progresso
       ctx.beginPath();
       ctx.arc(centerX, centerY, radius, -Math.PI/2, -Math.PI/2 + (2*Math.PI*absPercentage/100));
       ctx.lineWidth = lineWidth;
@@ -752,12 +865,11 @@
 
       if (options.showPercentage){
         const mainText = formatPercentageText(percentage, options.mainText);
-        ctx.fillStyle = color;
-        ctx.font = `${options.boldText ? 'bold' : ''} ${56 * scale}px 'Segoe UI', Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(mainText, centerX, centerY);
+        drawMainText(ctx, mainText, centerX, centerY, color, options, scale);
       }
+      
+      // Desenhar título por último (sobre o gráfico)
+      titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function roundRect(ctx, x, y, width, height, radius){
@@ -782,17 +894,23 @@
       const bgColor = document.getElementById('backgroundColor').value;
       const mainText = document.getElementById('mainText').value;
 
-      // Título e estilo
       const titleText = document.getElementById('titleText').value;
       const titleFont = document.getElementById('titleFont').value;
       const titleColor = document.getElementById('titleColor').value;
+
+      const mainTextFont = document.getElementById('mainTextFont').value;
+      const mainTextSize = document.getElementById('mainTextSize').value;
+      const mainTextColor = document.getElementById('mainTextColor').value;
+      const mainTextStroke = document.getElementById('mainTextStroke').value;
+      const mainTextStrokeWidth = document.getElementById('mainTextStrokeWidth').value;
 
       const options = {
         showPercentage: document.getElementById('showPercentage').checked,
         showShadow: document.getElementById('showShadow').checked,
         boldText: document.getElementById('boldText').checked,
         mainText,
-        titleText, titleFont, titleColor
+        titleText, titleFont, titleColor,
+        mainTextFont, mainTextSize, mainTextColor, mainTextStroke, mainTextStrokeWidth
       };
 
       if (percentage < -100 || percentage > 100){
@@ -800,7 +918,6 @@
         return;
       }
 
-      // Tamanho do canvas + extra para título
       const baseH = currentChartType === 'bar' ? 0.5 : 0.7;
       const scale = currentSize / 400;
       const extraForTitle = titleText?.trim() ? (50 * scale) : 0;
@@ -840,10 +957,78 @@
       link.click();
     }
 
+    function setupTitleDragging(){
+      const canvas = document.getElementById('chartCanvas');
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (!titleBounds) return;
+        
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mouseX = (e.clientX - rect.left) * scaleX;
+        const mouseY = (e.clientY - rect.top) * scaleY;
+
+        if (mouseX >= titleBounds.x && mouseX <= titleBounds.x + titleBounds.width &&
+            mouseY >= titleBounds.y && mouseY <= titleBounds.y + titleBounds.height){
+          isDraggingTitle = true;
+          canvas.classList.add('dragging-title');
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!isDraggingTitle) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mouseX = (e.clientX - rect.left) * scaleX;
+        const mouseY = (e.clientY - rect.top) * scaleY;
+
+        titlePosition.x = Math.max(0.1, Math.min(0.9, mouseX / canvas.width));
+        titlePosition.y = Math.max(0.05, Math.min(0.95, mouseY / canvas.height));
+
+        updateChart();
+      });
+
+      canvas.addEventListener('mouseup', () => {
+        if (isDraggingTitle){
+          isDraggingTitle = false;
+          canvas.classList.remove('dragging-title');
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (isDraggingTitle){
+          isDraggingTitle = false;
+          canvas.classList.remove('dragging-title');
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (isDraggingTitle || !titleBounds) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mouseX = (e.clientX - rect.left) * scaleX;
+        const mouseY = (e.clientY - rect.top) * scaleY;
+
+        if (mouseX >= titleBounds.x && mouseX <= titleBounds.x + titleBounds.width &&
+            mouseY >= titleBounds.y && mouseY <= titleBounds.y + titleBounds.height){
+          canvas.style.cursor = 'move';
+        } else {
+          canvas.style.cursor = 'default';
+        }
+      });
+    }
+
     window.onload = function(){
       updateChart();
-      // Auto-update
-      ['percentage','mainText','primaryColor','negativeColor','backgroundColor','titleText','titleFont','titleColor','pieBaseColor']
+      setupTitleDragging();
+
+      ['percentage','mainText','primaryColor','negativeColor','backgroundColor','titleText','titleFont','titleColor','pieBaseColor',
+       'mainTextFont','mainTextSize','mainTextColor','mainTextStroke','mainTextStrokeWidth']
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', updateChart); });
       ['showPercentage','showShadow','boldText','useMultiSlices']
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => {
@@ -851,13 +1036,11 @@
           updateChart();
         }); });
 
-      // Controles novos de rótulos
       ['pieShowLabels','pieLabelOutside']
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', updateChart); });
       ['pieLabelMode','pieLabelDecimals','pieLabelColor','pieLabelFontSize']
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', updateChart); });
 
-      // preparar UI de fatias
       renderSliceList();
       togglePizzaControls(currentChartType === 'pie');
     };
