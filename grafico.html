@@ -118,7 +118,7 @@
 <body>
   <div class="container">
     <h1>📊 Gerador de Gráficos</h1>
-    <p class="subtitle">Crie gráficos personalizados com fundo transparente para suas apresentações</p>
+    <p class="subtitle">Crie e personalize gráficos com fundo transparente para suas apresentações</p>
 
     <div class="chart-type-selector">
       <div class="chart-type-btn active" onclick="selectChartType('gauge')"><span class="icon">🌙</span>Meia Lua</div>
@@ -235,6 +235,12 @@
             <div class="color-preset" style="background:#9C27B0" onclick="setTitleColor('#9C27B0')"></div>
             <div class="color-preset" style="background:#607D8B" onclick="setTitleColor('#607D8B')"></div>
           </div>
+        </div>
+
+        <div class="control-group">
+          <label>📏 Tamanho do Título (px)</label>
+          <input type="number" id="titleSize" min="12" max="64" step="1" value="22">
+          <div class="percentage-hint">💡 Recomendado: 16–36 px</div>
         </div>
       </div>
     </div>
@@ -517,7 +523,8 @@
       const title = options.titleText?.trim();
       if (!title) return null;
 
-      const titleFontSize = 22 * scale;
+      const baseSize = Number.isFinite(options.titleSize) ? options.titleSize : 22;
+      const titleFontSize = baseSize * scale;
       const weight = options.boldText ? '600' : '500';
       ctx.font = `${weight} ${titleFontSize}px ${options.titleFont || "'Segoe UI', Arial, sans-serif"}`;
       
@@ -615,7 +622,6 @@
     function drawBarChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
       
-      // Calcular posição fixa do gráfico de barra
       const fixedChartCenterY = height * 0.5;
       
       const barWidth = 300 * scale;
@@ -654,14 +660,12 @@
         drawMainText(ctx, mainText, width/2, y + barHeight/2, defaultColor, options, scale);
       }
       
-      // Desenhar título por último (sobre o gráfico)
       titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function drawPieChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
       
-      // Calcular posição fixa do gráfico de pizza
       const fixedChartCenterY = height * 0.5;
       
       const centerX = width / 2;
@@ -776,14 +780,12 @@
         }
       }
       
-      // Desenhar título por último (sobre o gráfico)
       titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function drawDonutChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
       
-      // Calcular posição fixa do gráfico de rosca
       const fixedChartCenterY = height * 0.5;
       
       const centerX = width / 2;
@@ -824,14 +826,12 @@
         drawMainText(ctx, mainText, centerX, centerY, color, options, scale);
       }
       
-      // Desenhar título por último (sobre o gráfico)
       titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
     function drawCircleChart(ctx, width, height, percentage, primaryColor, negativeColor, bgColor, options){
       const scale = width / 400;
       
-      // Calcular posição fixa do gráfico de círculo
       const fixedChartCenterY = height * 0.5;
       
       const centerX = width / 2;
@@ -868,7 +868,6 @@
         drawMainText(ctx, mainText, centerX, centerY, color, options, scale);
       }
       
-      // Desenhar título por último (sobre o gráfico)
       titleBounds = drawTitle(ctx, width, height, options, scale);
     }
 
@@ -897,6 +896,7 @@
       const titleText = document.getElementById('titleText').value;
       const titleFont = document.getElementById('titleFont').value;
       const titleColor = document.getElementById('titleColor').value;
+      const titleSize = parseInt(document.getElementById('titleSize').value || '22', 10);
 
       const mainTextFont = document.getElementById('mainTextFont').value;
       const mainTextSize = document.getElementById('mainTextSize').value;
@@ -909,7 +909,7 @@
         showShadow: document.getElementById('showShadow').checked,
         boldText: document.getElementById('boldText').checked,
         mainText,
-        titleText, titleFont, titleColor,
+        titleText, titleFont, titleColor, titleSize,
         mainTextFont, mainTextSize, mainTextColor, mainTextStroke, mainTextStrokeWidth
       };
 
@@ -1027,7 +1027,7 @@
       updateChart();
       setupTitleDragging();
 
-      ['percentage','mainText','primaryColor','negativeColor','backgroundColor','titleText','titleFont','titleColor','pieBaseColor',
+      ['percentage','mainText','primaryColor','negativeColor','backgroundColor','titleText','titleFont','titleColor','titleSize','pieBaseColor',
        'mainTextFont','mainTextSize','mainTextColor','mainTextStroke','mainTextStrokeWidth']
         .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', updateChart); });
       ['showPercentage','showShadow','boldText','useMultiSlices']
